@@ -1,0 +1,5 @@
+Strategy,Total_%,Ann_Return_%,Ann_Vol_%,Sharpe,MaxDD_%,WinRate_%
+EqualWeight,10.55,7.19,11.07,0.65,-8.44,63.2
+ESGWeighted,56.28,34.09,15.32,2.225,-8.5,78.9
+Momentum,11.0,7.82,13.73,0.569,-11.68,63.2
+Blend,41.04,25.33,13.3,1.904,-5.98,68.4
