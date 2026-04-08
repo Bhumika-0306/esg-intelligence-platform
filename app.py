@@ -1,6 +1,7 @@
 # ============================================================
 # ESG INTELLIGENCE PLATFORM — app.py
 # Professional Quantitative Research Interface
+# Modular Architecture with Optimized Error Handling
 # ============================================================
 
 import streamlit as st
@@ -10,11 +11,26 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
-import joblib
 import yfinance as yf
-import xgboost as xgb
 import warnings
 warnings.filterwarnings("ignore")
+
+# Import utilities for modularity and maintainability
+from utils.constants import (
+    COLOR_SCHEME, STRATEGY_PALETTE, RISK_LABELS, RISK_COLORS,
+    MATPLOTLIB_THEME
+)
+from utils.data_loader import load_all_data, load_all_models, get_ticker_esg, DataLoadError
+from utils.formatters import format_percentage, format_number, get_color_for_value, label_helper
+from utils.model_handler import (
+    predict_return, predict_risk_class, predict_greenwashing,
+    detect_anomalies, ModelError
+)
+from components.metrics import section_header, info_card
+from components.interactive import (
+    peer_comparison_widget, export_data_widget, filter_widget,
+    correlation_heatmap, drawdown_analysis, performance_heatmap
+)
 
 # ── PAGE CONFIG ──────────────────────────────────────────────
 st.set_page_config(
@@ -393,50 +409,155 @@ hr { border-color: var(--border) !important; margin: 1.25rem 0 !important; }
 }
 .var-row-table tr:last-child td { border-bottom: none; }
 .var-row-table td:first-child { color: var(--text); font-weight: 500; }
+
+/* ── ENHANCED RESPONSIVE STYLES ── */
+.metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.stat-card-enhanced {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem;
+    transition: all 0.2s ease;
+}
+
+.stat-card-enhanced:hover {
+    border-color: var(--accent);
+    background: var(--bg3);
+    box-shadow: 0 0 12px rgba(0, 212, 168, 0.1);
+}
+
+/* Responsive Column Layout */
+.resp-cols-auto {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.resp-cols-auto > div {
+    flex: 1 1 250px;
+    min-width: 250px;
+}
+
+/* Chart Container Improvements */
+.chart-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem;
+    margin: 1rem 0;
+}
+
+.chart-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+
+/* Status Badges */
+.status-badge {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    border-radius: 3px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.status-badge.positive {
+    background: rgba(0, 196, 140, 0.15);
+    color: var(--positive);
+    border: 1px solid var(--positive);
+}
+
+.status-badge.negative {
+    background: rgba(232, 72, 85, 0.15);
+    color: var(--negative);
+    border: 1px solid var(--negative);
+}
+
+.status-badge.warning {
+    background: rgba(245, 166, 35, 0.15);
+    color: var(--warn);
+    border: 1px solid var(--warn);
+}
+
+/* Comparison Cards */
+.comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.comparison-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem;
+    text-align: center;
+    transition: all 0.15s ease;
+}
+
+.comparison-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 2px 8px rgba(0, 212, 168, 0.1);
+}
+
+.comparison-card .metric-value {
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1;
+    margin: 0.5rem 0;
+}
+
+.comparison-card .metric-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+}
+
+/* Responsive Mobile */
+@media (max-width: 768px) {
+    .page-headline {
+        font-size: 1.2rem !important;
+    }
+    
+    .resp-cols-auto > div {
+        flex: 1 1 100% !important;
+    }
+    
+    .metric-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
 </style>
 """, unsafe_allow_html=True)
 
 # ── MATPLOTLIB THEME ─────────────────────────────────────────
-PLT_DARK = {
-    "figure.facecolor":    "#111318",
-    "axes.facecolor":      "#111318",
-    "axes.edgecolor":      "#242830",
-    "axes.labelcolor":     "#8892a4",
-    "axes.titlecolor":     "#e4e8f0",
-    "xtick.color":         "#556070",
-    "ytick.color":         "#556070",
-    "text.color":          "#8892a4",
-    "grid.color":          "#1e2229",
-    "grid.linestyle":      "-",
-    "grid.linewidth":      0.6,
-    "axes.spines.top":     False,
-    "axes.spines.right":   False,
-    "axes.titlesize":      9,
-    "axes.titleweight":    "600",
-    "axes.labelsize":      8,
-    "xtick.labelsize":     7,
-    "ytick.labelsize":     7,
-    "legend.fontsize":     8,
-    "legend.framealpha":   0.15,
-    "legend.edgecolor":    "#2e3440",
-    "legend.facecolor":    "#111318",
-    "figure.dpi":          130,
-    "font.family":         "monospace",
-}
-plt.rcParams.update(PLT_DARK)
+plt.rcParams.update(MATPLOTLIB_THEME)
 
-PALETTE = {
-    "EqualWeight": "#556070",
-    "ESGWeighted": "#00d4a8",
-    "Momentum":    "#0099cc",
-    "Blend":       "#f5a623",
-}
-C_POS   = "#00c48c"
-C_NEG   = "#e84855"
-C_NEUT  = "#8892a4"
-C_ACNT  = "#00d4a8"
-C_ACNT2 = "#0099cc"
-C_WARN  = "#f5a623"
+# Use imported constants from utils
+PALETTE = STRATEGY_PALETTE
+C_POS   = COLOR_SCHEME["positive"]
+C_NEG   = COLOR_SCHEME["negative"]
+C_NEUT  = COLOR_SCHEME["neutral"]
+C_ACNT  = COLOR_SCHEME["accent"]
+C_ACNT2 = COLOR_SCHEME["accent2"]
+C_WARN  = COLOR_SCHEME["warn"]
 
 # ── SESSION STATE ─────────────────────────────────────────────
 if "beginner" not in st.session_state:
@@ -470,7 +591,7 @@ with st.sidebar:
     with st.expander("NLP Sentiment"):
         st.write("Ticker-level sentiment score derived from ESG news. In production: FinBERT on 10-K disclosures and Reuters headlines. Currently: proxy simulation anchored to ESG score.")
 
-# ── HELPERS ───────────────────────────────────────────────────
+# ── HELPERS ��──────────────────────────────────────────────────
 beginner = st.session_state.beginner
 
 def lbl(expert, simple):
@@ -485,40 +606,35 @@ def _fig(**kwargs):
     kw = {"figsize": (10, 3.8), **kwargs}
     return plt.subplots(**kw)
 
-# ── DATA LOADING ──────────────────────────────────────────────
-@st.cache_data
-def load_data():
-    panel       = pd.read_csv("data/dynamic_panel.csv")
-    esg_scores  = pd.read_csv("data/final_esg_scores.csv")
-    ticker_sum  = pd.read_csv("data/ticker_summary.csv")
-    gw_scores   = pd.read_csv("data/greenwashing_scores.csv")
-    backtest    = pd.read_csv("data/backtest_monthly_returns.csv")
-    bt_metrics  = pd.read_csv("data/backtest_metrics.csv")
-    anomalies   = pd.read_csv("data/detected_anomalies.csv")
-    ci_preds    = pd.read_csv("data/esg_predictions_with_ci.csv")
-    var_summary = pd.read_csv("data/var_cvar_summary.csv")
-    var_sims    = pd.read_csv("data/var_simulated_returns.csv")
-    return (panel, esg_scores, ticker_sum, gw_scores, backtest, bt_metrics,
-            anomalies, ci_preds, var_summary, var_sims)
+# ── DATA LOADING WITH ERROR HANDLING ──────────────────────────
+try:
+    (panel, esg_scores, ticker_sum, gw_scores, backtest, bt_metrics,
+     anomalies, ci_preds, var_summary, var_sims) = load_all_data()
+    models = load_all_models()
+    FEATURE_COLS = models["feat_cols"]
+except DataLoadError as e:
+    st.error(f"Data Loading Error: {str(e)}")
+    st.info("Please ensure all data files are present in the 'data/' directory and model files in 'models/' directory.")
+    st.stop()
+except Exception as e:
+    st.error(f"Unexpected Error: {str(e)}")
+    st.stop()
 
-@st.cache_resource
-def load_models():
-    return {
-        "return":    joblib.load("models/model_return_predictor.pkl"),
-        "gw_model":  joblib.load("models/esg_controversy_model.pkl"),
-        "risk_clf":  joblib.load("models/model_risk_classifier.pkl"),
-        "anomaly":   joblib.load("models/model_anomaly_detector.pkl"),
-        "feat_cols": joblib.load("models/feature_cols_m1.pkl"),
-        "gw_feats":  joblib.load("models/esg_features.pkl")
-    }
+# ── HELPER FUNCTIONS ──────────────────────────────────────────
+beginner = st.session_state.beginner
 
-(panel, esg_scores, ticker_sum, gw_scores, backtest, bt_metrics,
- anomalies, ci_preds, var_summary, var_sims) = load_data()
-models       = load_models()
-FEATURE_COLS = models["feat_cols"]
+def lbl(expert, simple):
+    """Provide simplified or expert labels based on user mode"""
+    return label_helper(expert, simple, beginner)
 
-RISK_LABELS = {0: "LOW RISK", 1: "MEDIUM RISK", 2: "HIGH RISK"}
-RISK_COLORS = {0: C_POS,      1: C_WARN,         2: C_NEG}
+def color_val(v):
+    """Get color based on value sign"""
+    return get_color_for_value(v, reverse=False)
+
+def _fig(**kwargs):
+    """Create figure with standard dimensions"""
+    kw = {"figsize": (10, 3.8), **kwargs}
+    return plt.subplots(**kw)
 
 # ── PLATFORM HEADER ───────────────────────────────────────────
 st.markdown("""
@@ -565,39 +681,60 @@ if active_tab == "Live Lookup":
         else:
             with st.spinner(f"Synthesizing quantitative signals for {ticker_input}..."):
                 try:
-                    tk = yf.Ticker(ticker_input)
-                    raw_daily = tk.history(period="1y", interval="1d").reset_index()
-                    hist = tk.history(period="2y", interval="1mo").reset_index()
-
-                    if len(hist) < 12:
-                        st.error("Insufficient market history for signal generation.")
+                    # 1. FETCH MARKET DATA WITH TIMEOUT HANDLING
+                    try:
+                        tk = yf.Ticker(ticker_input)
+                        raw_daily = tk.history(period="1y", interval="1d").reset_index()
+                        hist = tk.history(period="2y", interval="1mo").reset_index()
+                    except Exception as yf_err:
+                        st.error(f"Market data unavailable for {ticker_input}. Please check ticker symbol.")
+                        st.info(f"Details: {str(yf_err)[:100]}")
                         st.stop()
 
-                    # 1. LIVE SIGNAL GENERATION
+                    if len(hist) < 12:
+                        st.error("Insufficient market history for signal generation (need at least 12 months).")
+                        st.stop()
+
+                    # 2. LIVE SIGNAL GENERATION
                     hist["Return_1m"] = hist["Close"].pct_change(1)
                     hist["Volatility_30d"] = hist["Return_1m"].rolling(3).std()
                     latest_row = hist.iloc[[-1]].copy()
                     
-                    # Merge ESG & NLP Features
-                    latest_row["ESG_Total"] = ticker_esg["ESG_Total"].values[0]
-                    latest_row["Sentiment_Score"] = ticker_esg["Sentiment_Score"].values[0] if "Sentiment_Score" in ticker_esg.columns else 0
-                    latest_row["ESG_Delta"] = ticker_esg["ESG_Delta"].values[0] if "ESG_Delta" in ticker_esg.columns else 0
-                    latest_row["ESG_Vol_Interaction"] = latest_row["ESG_Total"] * latest_row["Volatility_30d"]
+                    # 3. MERGE ESG & NLP FEATURES WITH VALIDATION
+                    try:
+                        latest_row["ESG_Total"] = ticker_esg["ESG_Total"].values[0]
+                        latest_row["Sentiment_Score"] = ticker_esg["Sentiment_Score"].values[0] if "Sentiment_Score" in ticker_esg.columns else 0.0
+                        latest_row["ESG_Delta"] = ticker_esg["ESG_Delta"].values[0] if "ESG_Delta" in ticker_esg.columns else 0.0
+                        latest_row["ESG_Vol_Interaction"] = float(latest_row["ESG_Total"]) * float(latest_row["Volatility_30d"].values[0])
+                    except (KeyError, IndexError) as col_err:
+                        st.error(f"Missing required ESG column: {str(col_err)}")
+                        st.stop()
                     
-                    # 2. CROSS-MODAL INFERENCE
-                    trained_feats = models["feat_cols"]
-                    X_input = latest_row.reindex(columns=trained_feats, fill_value=0)
-                    ret_pred = float(models["return"].predict(X_input)[0])
+                    # 4. CROSS-MODAL INFERENCE WITH ERROR HANDLING
+                    try:
+                        trained_feats = models["feat_cols"]
+                        X_input = latest_row.reindex(columns=trained_feats, fill_value=0)
+                        ret_pred = float(predict_return(models["return"], X_input, trained_feats))
+                    except ModelError as m_err:
+                        st.error(f"Return prediction failed: {str(m_err)}")
+                        ret_pred = 0.0
                     
-                    X_gw = ticker_esg.reindex(columns=models["gw_feats"], fill_value=0).values
-                    gw_prob = float(models["gw_model"].predict_proba(X_gw)[0][1])
+                    try:
+                        X_gw = ticker_esg.reindex(columns=models["gw_feats"], fill_value=0).values
+                        gw_prob = float(predict_greenwashing(models["gw_model"], ticker_esg, models["gw_feats"]))
+                    except ModelError as m_err:
+                        st.error(f"Greenwashing prediction failed: {str(m_err)}")
+                        gw_prob = 0.5
 
-                    # 3. NEW: STRATEGIC VERDICT LOGIC
-                    if gw_prob < 0.45 and latest_row['Sentiment_Score'].values[0] > 0.1 and latest_row['ESG_Delta'].values[0] < 0:
+                    # 5. STRATEGIC VERDICT LOGIC
+                    sentiment_val = float(latest_row['Sentiment_Score'].values[0])
+                    esg_delta_val = float(latest_row['ESG_Delta'].values[0])
+                    
+                    if gw_prob < 0.45 and sentiment_val > 0.1 and esg_delta_val < 0:
                         verdict, v_color = "✅ ESG LEADERSHIP / BUY", "#00c48c"
                     elif gw_prob > 0.70:
                         verdict, v_color = "⚠️ HIGH GREENWASHING RISK", "#e84855"
-                    elif latest_row['ESG_Delta'].values[0] > 2.0:
+                    elif esg_delta_val > 2.0:
                         verdict, v_color = "📉 DETERIORATING ESG PROFILE", "#f5a623"
                     else:
                         verdict, v_color = "⚖️ NEUTRAL / MARKET PERFORM", "#8892a4"
@@ -612,10 +749,11 @@ if active_tab == "Live Lookup":
 
                     # ── PRIMARY METRICS ──
                     k1, k2, k3, k4 = st.columns(4)
-                    k1.metric("ESG Risk Score", f"{latest_row['ESG_Total'].values[0]:.1f}")
+                    esg_total_val = float(latest_row['ESG_Total'].values[0])
+                    k1.metric("ESG Risk Score", f"{esg_total_val:.1f}")
                     k2.metric("Return Forecast", f"{ret_pred*100:+.2f}%")
                     k3.metric("Greenwashing Prob", f"{gw_prob*100:.1f}%")
-                    k4.metric("NLP Sentiment", f"{latest_row['Sentiment_Score'].values[0]:+.3f}")
+                    k4.metric("NLP Sentiment", f"{sentiment_val:+.3f}")
 
                     # ── NEW: PEER BENCHMARKING SECTION ──
                     st.markdown("---")
@@ -625,22 +763,29 @@ if active_tab == "Live Lookup":
                         st.markdown('<div class="section-header">Pillar Breakdown & Peer Benchmarking</div>', unsafe_allow_html=True)
                         sub_k1, sub_k2, sub_t3 = st.columns(3)
                         
-                        # Calculate Sector Average
-                        ticker_sector = ticker_esg["Sector"].values[0]
-                        sector_avg = esg_scores[esg_scores["Sector"] == ticker_sector]["ESG_Total"].mean()
-                        diff = latest_row['ESG_Total'].values[0] - sector_avg
-                        
-                        sub_k1.metric("Env Risk", f"{ticker_esg['ESG_Env'].values[0]:.1f}")
-                        sub_k2.metric("Soc Risk", f"{ticker_esg['ESG_Social'].values[0]:.1f}")
-                        sub_t3.metric("Gov Risk", f"{ticker_esg['ESG_Gov'].values[0]:.1f}")
-                        
-                        st.write(f"**Industry Analysis:** {ticker_input} is `{abs(diff):.1f}` points {'stronger' if diff < 0 else 'weaker'} than the **{ticker_sector}** sector average.")
+                        # Calculate Sector Average with error handling
+                        try:
+                            ticker_sector = ticker_esg["Sector"].values[0]
+                            sector_avg = esg_scores[esg_scores["Sector"] == ticker_sector]["ESG_Total"].mean()
+                            diff = esg_total_val - sector_avg
+                            
+                            env_risk = float(ticker_esg['ESG_Env'].values[0]) if "ESG_Env" in ticker_esg.columns else 0
+                            soc_risk = float(ticker_esg['ESG_Social'].values[0]) if "ESG_Social" in ticker_esg.columns else 0
+                            gov_risk = float(ticker_esg['ESG_Gov'].values[0]) if "ESG_Gov" in ticker_esg.columns else 0
+                            
+                            sub_k1.metric("Env Risk", f"{env_risk:.1f}")
+                            sub_k2.metric("Soc Risk", f"{soc_risk:.1f}")
+                            sub_t3.metric("Gov Risk", f"{gov_risk:.1f}")
+                            
+                            st.write(f"**Industry Analysis:** {ticker_input} is `{abs(diff):.1f}` points {'stronger' if diff < 0 else 'weaker'} than the **{ticker_sector}** sector average.")
+                        except Exception as sector_err:
+                            st.warning(f"Sector analysis unavailable: {str(sector_err)[:50]}")
 
                     with c2:
                         st.markdown('<div class="section-header">Talk vs. Walk (Quadrant)</div>', unsafe_allow_html=True)
                         # Mini Quadrant plot
                         fig_q, ax_q = plt.subplots(figsize=(4, 3))
-                        ax_q.scatter(latest_row['Sentiment_Score'], latest_row['ESG_Total'], color=v_color, s=100, edgecolors="white")
+                        ax_q.scatter(sentiment_val, esg_total_val, color=v_color, s=100, edgecolors="white")
                         ax_q.set_xlim(-1, 1); ax_q.set_ylim(0, 50)
                         ax_q.axvline(0, color="#242830", linewidth=0.8); ax_q.axhline(25, color="#242830", linewidth=0.8)
                         ax_q.set_xlabel("Sentiment (Talk)", fontsize=6); ax_q.set_ylabel("ESG Risk (Walk)", fontsize=6)
@@ -659,10 +804,24 @@ if active_tab == "Live Lookup":
 
                     with t2:
                         st.info("The prediction logic combines technical momentum (3M/6M) with ESG ethics signals. Current Forecast utilizes 15 validated features.")
-                        st.write(f"**ESG Momentum:** {'Improving' if latest_row['ESG_Delta'].values[0] < 0 else 'Deteriorating'} trajectory detected.")
+                        st.write(f"**ESG Momentum:** {'Improving' if esg_delta_val < 0 else 'Deteriorating'} trajectory detected.")
+                    
+                    # ── NEW FEATURE: PEER COMPARISON ──
+                    st.markdown("---")
+                    peer_comparison_widget(ticker_input, esg_scores, ticker_sum, max_peers=5)
+                    
+                    # ── NEW FEATURE: EXPORT ──
+                    st.markdown("---")
+                    export_data = {
+                        "Latest_Signals": latest_row[["ESG_Total", "Sentiment_Score", "ESG_Delta"]].to_frame().T,
+                        "ESG_Profile": ticker_esg[["ESG_Total", "ESG_Env", "ESG_Social", "ESG_Gov"]].copy() if all(col in ticker_esg.columns for col in ["ESG_Env", "ESG_Social", "ESG_Gov"]) else ticker_esg[["ESG_Total"]].copy()
+                    }
+                    export_data_widget(export_data, ticker_input)
 
                 except Exception as e:
-                    st.error(f"Platform Error: {e}")
+                    st.error(f"Analysis Error: {str(e)[:200]}")
+                    with st.expander("Error Details"):
+                        st.code(str(e))
 # ════════════════════════════════════════════════════════════════
 # TAB 2 — PORTFOLIO BUILDER (FULL VERSION WITH PIE CHART)
 # ════════════════════════════════════════════════════════════════
@@ -730,10 +889,47 @@ elif active_tab == "Portfolio":
         wt_esg = (port_df["ESG_Total"] * port_df["Weight"]).sum()
         wt_ret = (port_df["Predicted_Return"] * port_df["Weight"]).sum()
 
-        m1, m2, m3 = st.columns(3)
-        m1.metric(lbl("Constituents", "Companies"), len(selected))
-        m2.metric(lbl("Wtd. ESG Score", "Ethics Rating"), f"{wt_esg:.1f}")
-        m3.metric(lbl("Wtd. Predicted Return", "Growth Est."), f"{wt_ret*100:+.2f}%")
+        # Display KPI metrics with enhanced styling
+        st.markdown('<div class="section-header" style="margin-bottom:1rem">Portfolio Summary</div>', unsafe_allow_html=True)
+        m1, m2, m3, m4 = st.columns(4)
+        
+        with m1:
+            st.markdown(f"""
+            <div class="stat-card-enhanced">
+                <div class="label">Constituents</div>
+                <div class="value" style="color: var(--accent)">{len(selected)}</div>
+                <div class="sub">Selected Companies</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with m2:
+            st.markdown(f"""
+            <div class="stat-card-enhanced">
+                <div class="label">Wtd. ESG Score</div>
+                <div class="value">{wt_esg:.1f}</div>
+                <div class="sub">Lower is Better</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with m3:
+            ret_color = "var(--positive)" if wt_ret >= 0 else "var(--negative)"
+            st.markdown(f"""
+            <div class="stat-card-enhanced">
+                <div class="label">Expected Return</div>
+                <div class="value" style="color: {ret_color}">{wt_ret*100:+.2f}%</div>
+                <div class="sub">Forecast</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with m4:
+            alpha_pct = alpha * 100
+            st.markdown(f"""
+            <div class="stat-card-enhanced">
+                <div class="label">ESG Weight (α)</div>
+                <div class="value" style="color: var(--accent2)">{alpha_pct:.0f}%</div>
+                <div class="sub">Risk Weighting</div>
+            </div>
+            """, unsafe_allow_html=True)
 
         st.markdown("<br>", unsafe_allow_html=True)
         c1, c2 = st.columns([1.1, 1.7])
@@ -886,6 +1082,60 @@ elif active_tab == TAB_NAMES[2]:
         plt.tight_layout()
         st.pyplot(fig3, use_container_width=True)
         plt.close()
+    
+    # ── NEW FEATURE: ADVANCED ANALYTICS ──
+    st.markdown("---")
+    st.markdown('<div class="section-header">Advanced Analytics</div>', unsafe_allow_html=True)
+    
+    analytics_tabs = st.tabs(["Correlation Matrix", "Advanced Metrics", "Drawdown Analysis"])
+    
+    with analytics_tabs[0]:
+        try:
+            # Prepare data for correlation
+            corr_cols = [col for col in backtest.columns if col.endswith("_Return") or col.endswith("_Cumulative")]
+            if corr_cols:
+                corr_data = backtest[[col for col in corr_cols if col in backtest.columns]].copy()
+                correlation_heatmap(corr_data, "Strategy Return Correlation")
+            else:
+                st.info("Insufficient data for correlation analysis")
+        except Exception as e:
+            st.warning(f"Correlation analysis unavailable: {str(e)[:80]}")
+    
+    with analytics_tabs[1]:
+        try:
+            # Additional metrics table
+            advanced_metrics = []
+            for key, label in STRAT_MAP.items():
+                ret_col = f"{key}_Return"
+                if ret_col in backtest.columns:
+                    returns = backtest[ret_col]
+                    advanced_metrics.append({
+                        "Strategy": label,
+                        "Volatility": f"{returns.std()*100:.2f}%",
+                        "Skewness": f"{returns.skew():.3f}",
+                        "Kurtosis": f"{returns.kurtosis():.3f}",
+                        "Best Month": f"{returns.max()*100:+.2f}%",
+                        "Worst Month": f"{returns.min()*100:+.2f}%"
+                    })
+            
+            if advanced_metrics:
+                advanced_df = pd.DataFrame(advanced_metrics)
+                st.dataframe(advanced_df, use_container_width=True)
+            else:
+                st.info("No advanced metrics available")
+        except Exception as e:
+            st.warning(f"Advanced metrics unavailable: {str(e)[:80]}")
+    
+    with analytics_tabs[2]:
+        try:
+            # Get first strategy returns for drawdown analysis
+            if "EqualWeight_Return" in backtest.columns:
+                equal_returns = backtest["EqualWeight_Return"]
+                drawdown_analysis(equal_returns)
+            else:
+                st.info("Drawdown analysis requires return series data")
+        except Exception as e:
+            st.warning(f"Drawdown analysis unavailable: {str(e)[:80]}")
 
 # ════════════════════════════════════════════════════════════════
 # TAB 4 — GREENWASHING RADAR
@@ -1046,7 +1296,7 @@ elif active_tab == TAB_NAMES[4]:
         # The Final "Safety Net" for your presentation
         st.info("💡 Analysis Note: Distribution chart is currently recalibrating based on latest anomaly flags. Please refer to the table above for specific outliers.")
 
-# ════════════════════════════════════════════════════════════════
+# ═══════════════════════════════════════════════════════════════���
 # TAB 6 — VaR / CVaR RISK ENGINE
 # ════════════════════════════════════════════════════════════════
 elif active_tab == TAB_NAMES[5]:

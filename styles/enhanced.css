@@ -1,0 +1,330 @@
+/* Enhanced Responsive Styles for ESG Intelligence Platform */
+
+/* Responsive Typography */
+@media (max-width: 768px) {
+    .page-headline {
+        font-size: 1.2rem !important;
+    }
+    
+    .section-header {
+        font-size: 0.55rem !important;
+    }
+    
+    .stat-card {
+        padding: 0.75rem 0.9rem !important;
+    }
+    
+    .stat-card .value {
+        font-size: 1.2rem !important;
+    }
+}
+
+/* Improved Card Layouts */
+.metric-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.stat-card-enhanced {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem;
+    transition: all 0.2s ease;
+    cursor: default;
+}
+
+.stat-card-enhanced:hover {
+    border-color: var(--accent);
+    background: var(--bg3);
+    box-shadow: 0 0 12px rgba(0, 212, 168, 0.1);
+}
+
+/* Responsive Column Layout */
+.resp-cols-auto {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.resp-cols-auto > div {
+    flex: 1 1 250px;
+    min-width: 250px;
+}
+
+/* Interactive Elements */
+.interactive-metric {
+    padding: 1rem;
+    border-radius: 4px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    transition: all 0.15s ease;
+}
+
+.interactive-metric:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 2px 8px rgba(0, 212, 168, 0.15);
+}
+
+/* Collapsible Section */
+.collapsible-section {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin: 1rem 0;
+    overflow: hidden;
+}
+
+.collapsible-header {
+    padding: 1rem 1.25rem;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    transition: background 0.2s ease;
+}
+
+.collapsible-header:hover {
+    background: var(--border);
+}
+
+.collapsible-content {
+    padding: 1.25rem;
+    display: none;
+}
+
+.collapsible-content.open {
+    display: block;
+}
+
+/* Status Badge Enhancements */
+.status-badge {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    border-radius: 3px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px solid currentColor;
+}
+
+.status-badge.positive {
+    background: rgba(0, 196, 140, 0.15);
+    color: var(--positive);
+}
+
+.status-badge.negative {
+    background: rgba(232, 72, 85, 0.15);
+    color: var(--negative);
+}
+
+.status-badge.warning {
+    background: rgba(245, 166, 35, 0.15);
+    color: var(--warn);
+}
+
+.status-badge.neutral {
+    background: rgba(137, 146, 164, 0.15);
+    color: var(--neutral);
+}
+
+/* Chart Container Improvements */
+.chart-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem;
+    margin: 1rem 0;
+}
+
+.chart-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+
+/* Data Table Enhancements */
+.data-table-wrapper {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.data-table-wrapper table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table-wrapper th {
+    background: var(--bg3);
+    color: var(--text3);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+.data-table-wrapper td {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--border2);
+    color: var(--text2);
+}
+
+.data-table-wrapper tr:hover {
+    background: var(--bg3);
+}
+
+/* Loading State */
+.loading-spinner {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Info & Alert Box Enhancements */
+.info-box {
+    background: var(--accent)15;
+    border: 1px solid var(--accent);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+    color: var(--text2);
+}
+
+.warning-box {
+    background: var(--warn)15;
+    border: 1px solid var(--warn);
+    border-left: 3px solid var(--warn);
+    border-radius: 4px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+    color: var(--text2);
+}
+
+.error-box {
+    background: var(--negative)15;
+    border: 1px solid var(--negative);
+    border-left: 3px solid var(--negative);
+    border-radius: 4px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+    color: var(--text2);
+}
+
+/* Comparison Cards */
+.comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.comparison-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem;
+    text-align: center;
+}
+
+.comparison-card .metric-value {
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1;
+    margin: 0.5rem 0;
+}
+
+.comparison-card .metric-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text3);
+    margin-bottom: 0.5rem;
+}
+
+.comparison-card .metric-change {
+    font-size: 0.75rem;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+}
+
+/* Export & Action Buttons */
+.action-group {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin: 1rem 0;
+}
+
+.action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    background: var(--bg2);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.action-btn:hover {
+    background: var(--bg3);
+    color: var(--text);
+    border-color: var(--accent);
+}
+
+/* Responsive Mobile Adjustments */
+@media (max-width: 640px) {
+    .block-container {
+        padding: 1rem 1.5rem !important;
+    }
+    
+    .metric-grid {
+        grid-template-columns: 1fr !important;
+    }
+    
+    .resp-cols-auto > div {
+        flex: 1 1 100% !important;
+    }
+    
+    [data-testid="stHorizontalBlock"] {
+        flex-direction: column !important;
+    }
+}
